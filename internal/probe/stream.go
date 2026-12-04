@@ -18,6 +18,7 @@ type streamEvent struct {
 	Type    string `json:"type"`
 	Index   *int   `json:"index"`
 	Message *struct {
+		ID    string `json:"id"`
 		Model string `json:"model"`
 		Usage *Usage `json:"usage"`
 	} `json:"message"`
@@ -75,6 +76,7 @@ func parseStream(body []byte, writes []write, started time.Time) Reply {
 		switch event.Type {
 		case "message_start":
 			if event.Message != nil {
+				reply.MessageID = event.Message.ID
 				reply.Model = event.Message.Model
 				if event.Message.Usage != nil {
 					reply.Usage = *event.Message.Usage

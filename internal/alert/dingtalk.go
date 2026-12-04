@@ -78,6 +78,36 @@ var reasonNames = map[string]map[string]string{
 	},
 }
 
+var originNames = map[string]map[string]string{
+	"zh": {
+		probe.OriginAnthropic: "Anthropic 官方",
+		probe.OriginBedrock:   "AWS Bedrock",
+		probe.OriginVertex:    "Google Vertex",
+		probe.OriginOther:     "无法识别（消息 ID 被改写）",
+		probe.OriginMixed:     "同一次探测内多种来源",
+	},
+	"en": {
+		probe.OriginAnthropic: "Anthropic API",
+		probe.OriginBedrock:   "AWS Bedrock",
+		probe.OriginVertex:    "Google Vertex",
+		probe.OriginOther:     "unknown (the message id is rewritten)",
+		probe.OriginMixed:     "several origins within one run",
+	},
+}
+
+// originList names origins in a language, joined for one line of an alert.
+func originList(lang string, origins []string) string {
+	names := make([]string, 0, len(origins))
+	for _, origin := range origins {
+		names = append(names, name(originNames, lang, origin))
+	}
+	separator := ", "
+	if lang == "zh" {
+		separator = "、"
+	}
+	return strings.Join(names, separator)
+}
+
 // name returns the text of a code in a language, or the code itself.
 func name(table map[string]map[string]string, lang string, code string) string {
 	if text := table[lang][code]; text != "" {
@@ -107,6 +137,18 @@ func Render(lang string, findings []scheduler.Finding) string {
 			break
 		}
 		state := finding.State
+		if finding.NewOrigin != "" {
+			if lang == "zh" {
+				fmt.Fprintf(&text, "· %s（%s）/ %s：模型来源变了，之前是 %s，这次是 %s。\n",
+					finding.ChannelName, finding.ChannelID, finding.Model,
+					originList(lang, finding.KnownOrigins), name(originNames, lang, finding.NewOrigin))
+			} else {
+				fmt.Fprintf(&text, "- %s (%s) / %s: the origin changed, it was %s and is now %s.\n",
+					finding.ChannelName, finding.ChannelID, finding.Model,
+					originList(lang, finding.KnownOrigins), name(originNames, lang, finding.NewOrigin))
+			}
+			continue
+		}
 		if lang == "zh" {
 			fmt.Fprintf(&text, "· %s（%s）/ %s / %s：%s，连续失败 %d 次。%s\n",
 				finding.ChannelName, finding.ChannelID, finding.Model, name(kindNames, lang, state.Kind),

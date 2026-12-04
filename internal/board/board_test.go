@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/channel-probe/channel-probe/internal/config"
+	"github.com/channel-probe/channel-probe/internal/probe"
 	"github.com/channel-probe/channel-probe/internal/store"
 )
 
@@ -85,7 +86,26 @@ func TestBuildSumsUpChannelsByModel(t *testing.T) {
 		{ChannelID: "b-relay", Model: "claude-sonnet-4-6", FirstTextMs: 9000, TotalMs: 11000, OutputTokens: 100},
 		{ChannelID: "gone", Model: "claude-sonnet-4-6", FirstTextMs: 1, TotalMs: 2, OutputTokens: 1},
 	}
-	got := Build(cfg, states, counts, samples, 24, 1_800_000_000)
+	origins := []store.OriginCount{
+		{ChannelID: "c-aws", Model: "claude-sonnet-4-6", Origin: probe.OriginBedrock, Runs: 40, LastRunAt: 1_799_999_000},
+		// A relay that answers from two platforms, mostly from one.
+		{ChannelID: "b-relay", Model: "claude-sonnet-4-6", Origin: probe.OriginAnthropic, Runs: 6, LastRunAt: 1_799_990_000},
+		{ChannelID: "b-relay", Model: "claude-sonnet-4-6", Origin: probe.OriginBedrock, Runs: 34, LastRunAt: 1_799_999_500},
+		{ChannelID: "gone", Model: "claude-sonnet-4-6", Origin: probe.OriginVertex, Runs: 9, LastRunAt: 1},
+	}
+	got := Build(cfg, states, counts, samples, origins, 24, 1_800_000_000)
+	shown := make(map[string]string)
+	for _, row := range got.Models[0].Rows {
+		shown[row.ChannelID] = fmt.Sprintf("%s %v", row.Origin, row.Origins)
+	}
+	wantOrigins := map[string]string{
+		"c-aws":    "bedrock [{bedrock 40 1799999000}]",
+		"b-relay":  "mixed [{bedrock 34 1799999500} {anthropic 6 1799990000}]",
+		"a-vertex": " []",
+	}
+	if fmt.Sprint(shown) != fmt.Sprint(wantOrigins) {
+		t.Errorf("origins of the sonnet rows:\n got %v\nwant %v", shown, wantOrigins)
+	}
 
 	if got.WindowHours != 24 || got.GeneratedAt != 1_800_000_000 || fmt.Sprint(got.OffKinds) != "[recall]" || len(got.Kinds) != 5 {
 		t.Fatalf("header: %+v", got)
@@ -209,7 +229,7 @@ func TestBuildSumsUpChannelsByModel(t *testing.T) {
 }
 
 func TestBuildWithoutResults(t *testing.T) {
-	got := Build(boardConfig(t), nil, nil, nil, 168, 1)
+	got := Build(boardConfig(t), nil, nil, nil, nil, 168, 1)
 	if len(got.Models) != 3 {
 		t.Fatalf("models: %d", len(got.Models))
 	}

@@ -126,10 +126,22 @@ type Row struct {
 	// FailedKinds are the probe kinds whose latest result is a failure.
 	FailedKinds []string               `json:"failed_kinds"`
 	Kinds       map[string]store.State `json:"kinds"`
+	// Origin is what answered the row in the window: one origin,
+	// probe.OriginMixed when more than one did, "" when no run was answered.
+	// Origins counts the runs each of them answered, most runs first.
+	Origin  string        `json:"origin"`
+	Origins []OriginShare `json:"origins"`
 
 	firstText    []int64
 	outputTokens int64
 	outputMs     int64
+}
+
+// OriginShare is how many runs of a row one origin answered in the window.
+type OriginShare struct {
+	Origin    string `json:"origin"`
+	Runs      int    `json:"runs"`
+	LastRunAt int64  `json:"last_run_at"`
 }
 
 type rowKey struct{ channelID, model string }
@@ -137,7 +149,7 @@ type rowKey struct{ channelID, model string }
 // Build puts the latest states, the run counts and the stream samples of a
 // window on the board of a configuration. Only channels and models still in
 // the configuration appear; results of removed ones stay in the store.
-func Build(cfg config.Config, states []store.State, counts []store.RunCount, samples []store.StreamSample, windowHours int, now int64) Board {
+func Build(cfg config.Config, states []store.State, counts []store.RunCount, samples []store.StreamSample, origins []store.OriginCount, windowHours int, now int64) Board {
 	board := Board{GeneratedAt: now, WindowHours: windowHours, Kinds: config.Kinds, OffKinds: cfg.Probe.OffKinds(), Models: make([]*Model, 0), Suppliers: make([]*Supplier, 0)}
 	rows := make(map[rowKey]*Row)
 	models := make(map[string]*Model)
@@ -151,6 +163,7 @@ func Build(cfg config.Config, states []store.State, counts []store.RunCount, sam
 			Status:        StatusPending,
 			FailedKinds:   make([]string, 0),
 			Kinds:         make(map[string]store.State),
+			Origins:       make([]OriginShare, 0),
 		}
 		rows[rowKey{row.ChannelID, row.Model}] = row
 		model := models[row.Model]
@@ -203,7 +216,27 @@ func Build(cfg config.Config, states []store.State, counts []store.RunCount, sam
 		}
 	}
 
+	for _, origin := range origins {
+		if row := rows[rowKey{origin.ChannelID, origin.Model}]; row != nil {
+			row.Origins = append(row.Origins, OriginShare{Origin: origin.Origin, Runs: origin.Runs, LastRunAt: origin.LastRunAt})
+		}
+	}
+
 	for _, row := range rows {
+		sort.SliceStable(row.Origins, func(i, j int) bool {
+			a, b := row.Origins[i], row.Origins[j]
+			if a.Runs != b.Runs {
+				return a.Runs > b.Runs
+			}
+			return a.Origin < b.Origin
+		})
+		switch len(row.Origins) {
+		case 0:
+		case 1:
+			row.Origin = row.Origins[0].Origin
+		default:
+			row.Origin = probe.OriginMixed
+		}
 		row.Status = rowStatus(row.Kinds)
 		for _, kind := range config.Kinds {
 			if row.Kinds[kind].Status == probe.StatusFail {

@@ -409,15 +409,31 @@
     }, badge(result.status));
   }
 
+  // What answered a row in the window. One origin reads as plain text; more
+  // than one is marked, and the tooltip counts the runs of each.
+  function originCell(row) {
+    var shares = row.origins || [];
+    if (!row.origin) return el('span', { class: 'muted', title: t('origin.none'), text: '—' });
+    var lines = shares.map(function (share) {
+      return t('origin.runs', { name: label('origins', share.origin), n: share.runs, ago: ago(share.last_run_at) });
+    });
+    if (row.origin === 'mixed') {
+      return el('span', { class: 'badge s-inconclusive', title: [t('origin.mixed.title')].concat(lines).join('\n'), text: label('origins', 'mixed') });
+    }
+    return el('span', { class: 'origin' + (row.origin === 'other' ? ' is-other' : ''), title: lines.join('\n'), text: label('origins', row.origin) });
+  }
+
   function renderRows(board, kindOfGroup, group) {
     var head = el('tr', null,
       el('th', { text: t(kindOfGroup.column) }),
+      el('th', { title: t('origin.title'), text: t('col.origin') }),
       el('th', { text: t('metric.avail') }),
       el('th', { text: t('metric.ttft') }),
       board.kinds.map(function (kind) { return el('th', { text: label('kinds', kind) }); }));
     var body = group.rows.map(function (row) {
       return el('tr', null,
         el('td', null, kindOfGroup.rowCell(row)),
+        el('td', null, originCell(row)),
         el('td', { class: 'num', title: t('avail.title', { passed: row.runs_passed, runs: row.runs }), text: percent(row.runs_passed, row.runs) }),
         el('td', { class: 'num', text: ms(row.first_text_p50_ms) + ' / ' + ms(row.first_text_p95_ms) }),
         board.kinds.map(function (kind) { return el('td', null, kindCell(board, kind, row.kinds[kind])); }));

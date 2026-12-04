@@ -109,6 +109,11 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
           "first_text_p95_ms": 3300,
           "output_speed": 110.2,
           "failed_kinds": ["stream"],
+          "origin": "mixed",
+          "origins": [
+            {"origin": "bedrock", "runs": 470, "last_run_at": 1796228000},
+            {"origin": "anthropic", "runs": 10, "last_run_at": 1796150000}
+          ],
           "kinds": {
             "stream": {
               "status": "fail",
@@ -143,6 +148,7 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
 - `channels` = 该模型的渠道行数；`passed` / `failed` / `inconclusive` / `pending` 是按行状态数出来的，四者之和等于 `channels`。
 - `runs` / `runs_passed` 只统计窗口内 `liveness` 和 `stream` 两类（可用率 = runs_passed / runs，`runs` 为 0 时页面显示「—」）。无结论的运行不计入。
 - 首字 P50/P95 和输出速度（token/秒）来自窗口内通过的 `stream` 运行；没有样本时为 0。
+- `origins` 是窗口内每种来源应答了几次运行（五类探针都算），次数多的在前；`origin` 是这一行的来源：只有一种就是它，不止一种是 `mixed`，窗口内没有得到应答的运行是 `""`。来源的取值见文末「来源」。
 - `kinds` 里没有某个 key 表示这一格还没有记录：该类型在 `off_kinds` 里就显示「未开启」，否则显示「不适用」（例如 `liveness` 每个渠道只在最便宜的一个模型上跑，`cache` 只在 `cache: true` 的渠道上跑）。
 
 **按供应商分组：`suppliers`**
@@ -191,6 +197,7 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
   "status": "fail",
   "reason": "slow_first_token",
   "detail": "first text after 12000ms, limit 10000ms",
+  "origin": "bedrock",
   "first_token_ms": 900, "first_text_ms": 12000, "total_ms": 15000, "max_gap_ms": 400,
   "input_tokens": 24, "output_tokens": 180, "cache_read_tokens": 0, "cache_write_tokens": 0,
   "checks": [
@@ -213,7 +220,7 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
 }
 ```
 
-`checks[].status` 可能是 `pass` / `fail` / `inconclusive` / `skipped`（这个渠道上不做这项检查）。请求体里不含密钥。
+`checks[].status` 可能是 `pass` / `fail` / `inconclusive` / `skipped`（这个渠道上不做这项检查）。请求体里不含密钥。`origin` 是这次运行的来源；一次运行里的几个请求来源不一致时是 `mixed`，没有请求得到应答时是 `""`。
 
 ### GET /api/runs?channel_id=&model=&kind=&status=&limit=50
 
@@ -234,3 +241,17 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
 ## 检查项（checks[].name）
 
 `reply` `first_text` `max_gap` `model` `input_tokens` `answer` `forged_signature` `valid_signature` `recall_code` `context_grows` `cache_write` `cache_read`
+
+## 来源（origin）
+
+按上游返回的消息 ID 的形态判断，不多发请求：
+
+| 值 | 消息 ID |
+|---|---|
+| `anthropic` | `msg_01` 加一段 base58 |
+| `bedrock` | 以 `msg_bdrk_` 开头 |
+| `vertex` | 以 `msg_vrtx_` 开头 |
+| `other` | 其他形态，说明模型和探针之间有一层自己写了 ID |
+| `mixed` | 不止一种来源（一次运行内，或看板的一个时间窗内） |
+
+消息 ID 可以被中转改写，所以来源是端点显示的值，不是证明。一个「渠道 × 模型」出现它保存的运行里没有过的来源时，这一轮的告警里会多一行来源变化；同一轮里同一种变化只报一次，不受告警阈值和冷却时间限制。

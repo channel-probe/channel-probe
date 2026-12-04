@@ -28,6 +28,33 @@ func finding(channel string, kind string, reason string, failures int) scheduler
 	}
 }
 
+func TestRenderSaysWhichOriginChanged(t *testing.T) {
+	changed := finding("a", "stream", "", 0)
+	changed.NewOrigin = probe.OriginAnthropic
+	changed.KnownOrigins = []string{probe.OriginBedrock, probe.OriginVertex}
+	findings := []scheduler.Finding{changed, finding("b", "stream", probe.ReasonSlowFirstToken, 3)}
+
+	zh := Render("zh", findings)
+	for _, want := range []string{"渠道探针发现 2 项异常", "Channel a（a）/ claude-sonnet-4-6：模型来源变了，之前是 AWS Bedrock、Google Vertex，这次是 Anthropic 官方。", "Channel b（b）", "首字过慢"} {
+		if !strings.Contains(zh, want) {
+			t.Errorf("the Chinese alert lacks %q:\n%s", want, zh)
+		}
+	}
+	// The line of an origin change says nothing about failures.
+	if line := strings.Split(zh, "\n")[1]; strings.Contains(line, "连续失败") || strings.Contains(line, "status 500") {
+		t.Errorf("the origin line reads like a failure: %s", line)
+	}
+	en := Render("en", findings)
+	if want := "- Channel a (a) / claude-sonnet-4-6: the origin changed, it was AWS Bedrock, Google Vertex and is now Anthropic API."; !strings.Contains(en, want) {
+		t.Errorf("the English alert lacks %q:\n%s", want, en)
+	}
+	// An origin without a name prints as its code.
+	changed.NewOrigin = "new_origin"
+	if got := Render("en", []scheduler.Finding{changed}); !strings.Contains(got, "is now new_origin.") {
+		t.Errorf("an unknown origin:\n%s", got)
+	}
+}
+
 func TestRenderNamesKindsAndReasons(t *testing.T) {
 	findings := []scheduler.Finding{
 		finding("a", "stream", probe.ReasonSlowFirstToken, 3),

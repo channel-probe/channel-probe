@@ -212,9 +212,11 @@ th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--bor
 tbody tr:last-child td { border-bottom: 0; }
 th { color: var(--muted); font-weight: 500; font-size: 12px; white-space: nowrap; background: var(--surface-2); }
 .rows td:first-child, .rows th:first-child { padding-left: 14px; }
-.rows table { min-width: 760px; }
+.rows table { min-width: 860px; }
 .ch-name { font-weight: 600; }
 .ch-id, .ch-upstream { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.origin { white-space: nowrap; }
+.origin.is-other { color: var(--warn); }
 .cell { font: inherit; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 999px; }
 .cell:hover .badge { filter: brightness(0.96); }
 

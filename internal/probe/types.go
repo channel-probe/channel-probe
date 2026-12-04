@@ -110,6 +110,8 @@ type Outcome struct {
 type Trace struct {
 	Requests []Request
 	Checks   []Check
+	// Origins holds the origin of every request that was answered.
+	Origins []string
 }
 
 // check records one condition about the request sent last, or about the whole
@@ -153,6 +155,7 @@ type Reply struct {
 	// the request failed before the upstream answered.
 	StatusCode   int
 	ErrMessage   string
+	MessageID    string
 	Model        string
 	StopReason   string
 	SawStop      bool

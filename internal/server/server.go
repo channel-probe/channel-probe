@@ -146,7 +146,12 @@ func (s *Server) getBoard(w http.ResponseWriter, r *http.Request) {
 		internal(w, err)
 		return
 	}
-	ok(w, board.Build(cfg, states, counts, samples, hours, now.Unix()))
+	origins, err := s.store.Origins(r.Context(), since)
+	if err != nil {
+		internal(w, err)
+		return
+	}
+	ok(w, board.Build(cfg, states, counts, samples, origins, hours, now.Unix()))
 }
 
 func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
