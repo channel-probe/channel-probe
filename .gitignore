@@ -1,0 +1,7 @@
+/config.yaml
+/data/
+/channel-probe
+/channel-probe.exe
+*.db
+*.db-shm
+*.db-wal

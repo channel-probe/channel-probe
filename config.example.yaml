@@ -1,0 +1,71 @@
+# channel-probe 配置示例。复制成 config.yaml 后修改。
+# 文件里的 ${NAME} 会被替换成环境变量 NAME 的值，密钥可以不写进文件。
+#
+# 这个文件里只有四项是必须在这里设的，因为服务启动时就要用到它们；改完要重启。
+# 其余的（渠道、探测频率、告警、记录保留、其他访问令牌）都在页面上管理，改完立即生效。
+
+server:
+  # 监听地址。
+  listen: ":8787"
+  # 管理员的访问令牌，必填。第一次打开看板时输入它；之后可以在页面的「访问令牌」
+  # 里给其他人或其他系统签发单独的令牌（只读或管理员），并随时吊销。
+  #
+  # 这个令牌始终是管理员，不能在页面上吊销，要更换只能改这里再重启。请用一个长
+  # 随机串（建议 32 个字符以上，例如 `openssl rand -base64 32` 的输出）：服务没有
+  # 登录失败次数限制，太短的令牌有被逐个试出来的可能。
+  access_token: ${PROBE_ACCESS_TOKEN}
+
+database:
+  # 数据库文件。渠道、设置和探测记录都在里面。
+  path: data/channel-probe.db
+  # 加密口令，可选。渠道密钥和钉钉机器人地址是加密保存的。不填时会在数据库旁边
+  # 生成一个 .key 文件，备份和迁移时要和数据库一起带走；填了就不生成文件，换机器
+  # 时带上同一个值即可。改了它，已保存的密钥和机器人地址就解不开，要在页面上重填。
+  # encryption_secret: 换成一个长随机串
+
+
+# ---------------------------------------------------------------------------
+# 以下都是可选的初始值，一般不用写。
+#
+# 它们只在第一次启动、服务里还没有对应内容时导入一次。之后在页面上改，以页面
+# 为准，再改这里不会生效。不写就用下面注释里的默认值。要用就去掉注释。
+# ---------------------------------------------------------------------------
+
+# 探测频率和判定。页面上在「设置」里改。
+# probe:
+#   # 各类探针的间隔（秒）。0 = 关闭这一类。
+#   liveness_interval_seconds: 180       # 连通：每个渠道只在最便宜的一个模型上跑
+#   stream_interval_seconds: 1800        # 流式：首字耗时、输出中途停顿
+#   authenticity_interval_seconds: 86400 # 模型真伪：自报模型、输入 token 数、推理题
+#   recall_interval_seconds: 86400       # 多轮记忆：5 轮对话
+#   cache_interval_seconds: 86400        # 提示词缓存：写一次、读一次
+#   retry_interval_seconds: 1800         # 上一次无结论或被限流时，多久后重试
+#   concurrency: 4                       # 同时跑几个探测
+#   slow_first_token_ms: 10000           # 流式探针：首字超过这个时间算未通过
+#   stall_gap_ms: 3000                   # 流式探针：中途停顿超过这个时间算未通过
+#   request_timeout_seconds: 180         # 单个请求最长等多久
+
+# 告警。页面上在「设置」里改。
+# alert:
+#   threshold: 2            # 连通/流式连续失败几次才告警；其余三类第一次失败就告警
+#   cooldown_minutes: 60    # 同一项告警后多少分钟内不重复告警
+#   language: zh            # zh 或 en
+#   dingtalk_webhook_url: ""  # 钉钉群机器人地址。不填 = 不发告警，只在看板上看
+#   dingtalk_secret: ""       # 机器人用「加签」时填
+
+# 探测记录保留多少天。页面上在「设置」里改。写在 database 下面：
+#   retention_days: 14
+
+# 渠道。页面上在「渠道管理」里添加和管理。
+# channels:
+#   - id: aws-main              # 固定标识，创建后不能改
+#     name: AWS 主账号           # 看板上显示的名字
+#     base_url: https://gateway.example.com   # 不带 /v1/messages
+#     api_key: sk-...           # 也可以写成环境变量引用，见文件开头的说明
+#     auth: x-api-key           # x-api-key（默认）或 bearer
+#     # cache: false            # 这家不原样转发 cache_control 时关掉缓存探针
+#     # signature_check: true   # 只在直连厂商的地址上开，见 README 的说明
+#     models:
+#       - claude-sonnet-4-6
+#       - name: claude-haiku-4-5                         # 汇总用的统一名字
+#         upstream: us.anthropic.claude-haiku-4-5-v1:0   # 实际发给这个渠道的模型名

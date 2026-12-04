@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>渠道探针</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.5' fill='none' stroke='%232467c4' stroke-width='2'/%3E%3Ccircle cx='8' cy='8' r='2.5' fill='%232467c4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<main id="login" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="off" novalidate>
+    <h1 data-i18n="title">渠道探针</h1>
+    <p class="login-hint" data-i18n="login.hint">请输入访问令牌（配置里的 access_token）。</p>
+    <label class="sr-only" for="token-input" data-i18n="login.placeholder">访问令牌</label>
+    <input id="token-input" class="input" type="password" name="token" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="访问令牌" data-i18n-attr="placeholder:login.placeholder">
+    <p id="login-error" class="login-error" role="alert" hidden></p>
+    <button type="submit" class="btn btn-primary" data-i18n="login.submit">进入</button>
+    <p class="login-note" data-i18n="login.note">令牌只保存在这个浏览器里。</p>
+    <div class="seg lang-seg" role="group" aria-label="语言" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="zh" lang="zh-CN">中文</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+    </div>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <h1 data-i18n="title">渠道探针</h1>
+        <p data-i18n="subtitle">定时向每个渠道 × 模型发真实请求，只记录和告警，不改动渠道。</p>
+      </div>
+      <div class="toolbar">
+        <span class="board-tools" id="board-tools">
+          <div class="seg" id="group-seg" role="group" aria-label="汇总维度" data-i18n-attr="aria-label:group.label">
+            <button type="button" data-group="model" data-i18n="group.model">按模型</button>
+            <button type="button" data-group="supplier" data-i18n="group.supplier">按供应商</button>
+          </div>
+          <div class="seg" id="window-seg" role="group" aria-label="统计窗口" data-i18n-attr="aria-label:window.label">
+            <button type="button" data-hours="24" data-i18n="window.24">24 小时</button>
+            <button type="button" data-hours="168" data-i18n="window.168">7 天</button>
+          </div>
+          <button type="button" class="btn" id="probe-btn" data-admin data-i18n="probe.now" hidden>立即探测</button>
+          <span class="refresh-group">
+            <span class="updated" id="updated"></span>
+            <button type="button" class="btn" id="refresh-btn" data-i18n="refresh">刷新</button>
+          </span>
+        </span>
+        <div class="seg lang-seg" role="group" aria-label="语言" data-i18n-attr="aria-label:lang.label">
+          <button type="button" data-lang="zh" lang="zh-CN">中文</button>
+          <button type="button" data-lang="en" lang="en">English</button>
+        </div>
+        <span class="me" id="me" hidden></span>
+        <button type="button" class="btn btn-ghost" id="logout-btn" data-i18n="logout">退出</button>
+      </div>
+    </div>
+    <nav class="wrap tabs" aria-label="页面" data-i18n-attr="aria-label:title">
+      <button type="button" class="tab" data-view="board" data-i18n="nav.board">看板</button>
+      <button type="button" class="tab" data-view="channels" data-admin data-i18n="nav.channels" hidden>渠道管理</button>
+      <button type="button" class="tab" data-view="settings" data-admin data-i18n="nav.settings" hidden>设置</button>
+      <button type="button" class="tab" data-view="tokens" data-admin data-i18n="nav.tokens" hidden>访问令牌</button>
+    </nav>
+  </header>
+  <main id="main" class="wrap"></main>
+  <main id="channels" class="wrap" hidden></main>
+  <main id="settings" class="wrap" hidden></main>
+  <main id="tokens" class="wrap" hidden></main>
+</div>
+
+<dialog id="channel-form-dialog" class="dialog dialog-form" aria-labelledby="channel-form-title">
+  <div class="dialog-box">
+    <header class="dialog-head">
+      <h2 id="channel-form-title">添加渠道</h2>
+      <button type="button" class="btn btn-small" data-close data-i18n="close">关闭</button>
+    </header>
+    <div class="dialog-body" id="channel-form-body"></div>
+  </div>
+</dialog>
+
+<dialog id="token-form-dialog" class="dialog dialog-form" aria-labelledby="token-form-title">
+  <div class="dialog-box">
+    <header class="dialog-head">
+      <h2 id="token-form-title">签发令牌</h2>
+      <button type="button" class="btn btn-small" data-close data-i18n="close">关闭</button>
+    </header>
+    <div class="dialog-body" id="token-form-body"></div>
+  </div>
+</dialog>
+
+<dialog id="token-issued-dialog" class="dialog dialog-form" aria-labelledby="token-issued-value">
+  <div class="dialog-box">
+    <div class="dialog-body" id="token-issued-body"></div>
+    <footer class="dialog-foot">
+      <button type="button" class="btn btn-primary" id="token-issued-done"></button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="token-revoke-dialog" class="dialog dialog-confirm" aria-labelledby="token-revoke-title">
+  <div class="dialog-box">
+    <div class="dialog-body">
+      <h2 id="token-revoke-title"></h2>
+      <p id="token-revoke-body"></p>
+    </div>
+    <footer class="dialog-foot">
+      <button type="button" class="btn" data-close data-i18n="cancel">取消</button>
+      <button type="button" class="btn btn-danger" id="token-revoke-ok"></button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="channel-delete-dialog" class="dialog dialog-confirm" aria-labelledby="channel-delete-title">
+  <div class="dialog-box">
+    <div class="dialog-body">
+      <h2 id="channel-delete-title"></h2>
+      <p id="channel-delete-body"></p>
+    </div>
+    <footer class="dialog-foot">
+      <button type="button" class="btn" data-close data-i18n="cancel">取消</button>
+      <button type="button" class="btn btn-danger" id="channel-delete-ok"></button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="run-dialog" class="dialog dialog-run" aria-labelledby="run-title">
+  <div class="dialog-box">
+    <header class="dialog-head">
+      <h2 id="run-title" data-i18n="run.title">运行详情</h2>
+      <button type="button" class="btn btn-small" data-close data-i18n="close">关闭</button>
+    </header>
+    <div class="dialog-body" id="run-body"></div>
+  </div>
+</dialog>
+
+<dialog id="confirm-dialog" class="dialog dialog-confirm" aria-labelledby="confirm-title">
+  <div class="dialog-box">
+    <div class="dialog-body">
+      <h2 id="confirm-title" data-i18n="probe.confirm.title">立即探测全部渠道？</h2>
+      <p data-i18n="probe.confirm.body">会立即向所有渠道 × 模型发一轮真实请求，会产生实际调用费用。</p>
+    </div>
+    <footer class="dialog-foot">
+      <button type="button" class="btn" data-close data-i18n="cancel">取消</button>
+      <button type="button" class="btn btn-primary" id="confirm-ok" data-i18n="probe.confirm.ok">确认探测</button>
+    </footer>
+  </div>
+</dialog>
+
+<div id="toasts" class="toasts"></div>
+
+<noscript><p class="noscript">这个页面需要启用 JavaScript。This page needs JavaScript.</p></noscript>
+
+<script src="i18n.js"></script>
+<script src="i18n-channels.js"></script>
+<script src="i18n-settings.js"></script>
+<script src="i18n-groups.js"></script>
+<script src="i18n-tokens.js"></script>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+<script src="run.js"></script>
+<script src="channels.js"></script>
+<script src="channel-form.js"></script>
+<script src="settings.js"></script>
+<script src="tokens.js"></script>
+</body>
+</html>
