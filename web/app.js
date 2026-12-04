@@ -318,14 +318,33 @@
   }
 
   // What is wrong with one kind of a row, as a short line that opens the run.
+  // One probe kind that did not pass, as a link to its run. The reason is not
+  // part of it: kindProblems writes a reason once for the kinds that share it.
   function kindProblem(kind, result) {
     var parts = [label('kinds', kind)];
-    if (result.reason) parts.push(label('reasons', result.reason));
     if (result.status === 'fail' && result.consecutive_failures > 1) parts.push(t('consecutive', { n: result.consecutive_failures }));
     return el('button', {
       type: 'button', class: 'linkish', title: cellTitle(result),
       onclick: function () { window.CP_openRun(result.last_run_id); }
     }, parts.join(' · '));
+  }
+
+  // The kinds of a row that did not pass, put together by what went wrong, so
+  // a reason several kinds share is written once after them. Groups and the
+  // kinds in them keep the order of the board.
+  function kindProblems(row, kinds) {
+    var groups = [];
+    kinds.forEach(function (kind) {
+      var result = row.kinds[kind];
+      var reason = result.reason || '';
+      var group = groups.filter(function (g) { return g.reason === reason; })[0];
+      if (!group) { group = { reason: reason, links: [] }; groups.push(group); }
+      group.links.push(kindProblem(kind, result));
+    });
+    return groups.map(function (group) {
+      return el('span', { class: 'issue-group' }, group.links,
+        group.reason ? el('span', { class: 'issue-reason', text: label('reasons', group.reason) }) : null);
+    });
   }
   function cellTitle(result) {
     var lines = [];
@@ -388,7 +407,7 @@
       items.push(el('li', { class: 'issue is-' + row.status },
         badge(row.status),
         kindOfGroup.rowName(row),
-        el('span', { class: 'issue-kinds' }, kinds.map(function (kind) { return kindProblem(kind, row.kinds[kind]); }))));
+        el('span', { class: 'issue-kinds' }, kindProblems(row, kinds))));
     });
     if (items.length) return el('ul', { class: 'issues' }, items);
     if (group.status === 'pending') return el('p', { class: 'all-pass is-pending', text: t('no.results') });

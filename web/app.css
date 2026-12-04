@@ -188,7 +188,9 @@ h1, h2, h3, p { margin: 0; }
 .issue.is-inconclusive { background: var(--warn-bg); }
 .issue-channel { font-weight: 600; }
 .issue-id { color: var(--muted); font-family: var(--mono); font-size: 12px; }
-.issue-kinds { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.issue-kinds { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.issue-group { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.issue-reason { color: var(--muted); font-size: 12.5px; }
 .linkish {
   font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
   text-align: left; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
