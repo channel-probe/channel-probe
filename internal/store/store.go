@@ -56,6 +56,9 @@ type Run struct {
 	Status        string `json:"status"`
 	Reason        string `json:"reason"`
 	Detail        string `json:"detail"`
+	// Origin is the origin of the run, see probe.Trace.Origin; it is empty
+	// when no request was answered.
+	Origin string `json:"origin"`
 	probe.Metrics
 	Checks   []probe.Check   `json:"checks,omitempty"`
 	Requests []probe.Request `json:"requests,omitempty"`
@@ -69,6 +72,16 @@ type RunCount struct {
 	Kind      string
 	Status    string
 	Runs      int
+}
+
+// OriginCount is how many runs of one channel and model an origin answered
+// since a time, and when it answered last.
+type OriginCount struct {
+	ChannelID string
+	Model     string
+	Origin    string
+	Runs      int
+	LastRunAt int64
 }
 
 // StreamSample is the timing of one passing stream run.
@@ -140,9 +153,11 @@ CREATE TABLE IF NOT EXISTS probe_runs (
 	output_tokens INTEGER NOT NULL DEFAULT 0,
 	cache_read_tokens INTEGER NOT NULL DEFAULT 0,
 	cache_write_tokens INTEGER NOT NULL DEFAULT 0,
-	checks TEXT NOT NULL DEFAULT '[]'
+	checks TEXT NOT NULL DEFAULT '[]',
+	origin TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_probe_runs_run_at ON probe_runs (run_at);
+CREATE INDEX IF NOT EXISTS idx_probe_runs_pair ON probe_runs (channel_id, model);
 CREATE TABLE IF NOT EXISTS probe_requests (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	run_id TEXT NOT NULL,
@@ -192,6 +207,16 @@ func Open(path string, secret string) (*Store, error) {
 	// One connection keeps writers from colliding; the service is small.
 	db.SetMaxOpenConns(1)
 	if _, err := db.Exec(schema + channelSchema + settingsSchema + tokenSchema); err != nil {
+		db.Close()
+		return nil, err
+	}
+	// A database created before runs had an origin gets the column here.
+	var hasOrigin int
+	err = db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('probe_runs') WHERE name = 'origin'`).Scan(&hasOrigin)
+	if err == nil && hasOrigin == 0 {
+		_, err = db.Exec(`ALTER TABLE probe_runs ADD COLUMN origin TEXT NOT NULL DEFAULT ''`)
+	}
+	if err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -264,8 +289,8 @@ func (s *Store) SaveResult(ctx context.Context, state State, run Run) error {
 	}
 
 	args = append([]any{run.RunID, run.RunAt, run.ChannelID, run.ChannelName, run.Model, run.UpstreamModel, run.Kind, run.Status, run.Reason, run.Detail}, metricArgs(run.Metrics)...)
-	args = append(args, string(checks))
-	if _, err := tx.ExecContext(ctx, `INSERT INTO probe_runs (run_id, run_at, channel_id, channel_name, model, upstream_model, kind, status, reason, detail, `+metricColumns+`, checks)
+	args = append(args, string(checks), run.Origin)
+	if _, err := tx.ExecContext(ctx, `INSERT INTO probe_runs (run_id, run_at, channel_id, channel_name, model, upstream_model, kind, status, reason, detail, `+metricColumns+`, checks, origin)
 		VALUES (`+placeholders(len(args))+`)`, args...); err != nil {
 		return err
 	}
@@ -284,10 +309,10 @@ func placeholders(n int) string {
 	return strings.TrimSuffix(strings.Repeat("?, ", n), ", ")
 }
 
-const runColumns = "run_id, run_at, channel_id, channel_name, model, upstream_model, kind, status, reason, detail, " + metricColumns
+const runColumns = "run_id, run_at, channel_id, channel_name, model, upstream_model, kind, status, reason, detail, origin, " + metricColumns
 
 func runDest(run *Run) []any {
-	return append([]any{&run.RunID, &run.RunAt, &run.ChannelID, &run.ChannelName, &run.Model, &run.UpstreamModel, &run.Kind, &run.Status, &run.Reason, &run.Detail}, metricDest(&run.Metrics)...)
+	return append([]any{&run.RunID, &run.RunAt, &run.ChannelID, &run.ChannelName, &run.Model, &run.UpstreamModel, &run.Kind, &run.Status, &run.Reason, &run.Detail, &run.Origin}, metricDest(&run.Metrics)...)
 }
 
 // GetRun returns one run with its checks and requests.
@@ -373,6 +398,47 @@ func (s *Store) RunCounts(ctx context.Context, since int64) ([]RunCount, error) 
 		counts = append(counts, count)
 	}
 	return counts, rows.Err()
+}
+
+// Origins counts the runs since a time by channel, model and origin. A run
+// whose requests were answered by different origins counts under
+// probe.OriginMixed.
+func (s *Store) Origins(ctx context.Context, since int64) ([]OriginCount, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT channel_id, model, origin, COUNT(*), MAX(run_at) FROM probe_runs
+		WHERE run_at >= ? AND origin <> '' GROUP BY channel_id, model, origin`, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	counts := make([]OriginCount, 0)
+	for rows.Next() {
+		var count OriginCount
+		if err := rows.Scan(&count.ChannelID, &count.Model, &count.Origin, &count.Runs, &count.LastRunAt); err != nil {
+			return nil, err
+		}
+		counts = append(counts, count)
+	}
+	return counts, rows.Err()
+}
+
+// KnownOrigins lists the origins the stored runs of one channel and model
+// show.
+func (s *Store) KnownOrigins(ctx context.Context, channelID string, model string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT origin FROM probe_runs
+		WHERE channel_id = ? AND model = ? AND origin <> '' ORDER BY origin`, channelID, model)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	origins := make([]string, 0)
+	for rows.Next() {
+		var origin string
+		if err := rows.Scan(&origin); err != nil {
+			return nil, err
+		}
+		origins = append(origins, origin)
+	}
+	return origins, rows.Err()
 }
 
 // StreamSamples returns the timing of every passing run of kind since a time.

@@ -21,10 +21,20 @@
       kinds[kind].last_run_id = 'r_' + id + '_' + model + '_' + kind;
       if (kinds[kind].status === 'fail') failed.push(kind);
     });
+    // Each demo channel answers from one platform, but the relay answers
+    // Sonnet from two.
+    var shares = [];
+    if (runs) {
+      var main = { aws: 'bedrock', vertex: 'vertex', relay: 'anthropic' }[id.split('-')[0]] || 'other';
+      var second = id === 'relay-b' && model === 'claude-sonnet-4-6' ? Math.round(runs * 0.15) : 0;
+      shares.push({ origin: main, runs: runs - second, last_run_at: now - 120 });
+      if (second) shares.push({ origin: 'bedrock', runs: second, last_run_at: now - 5400 });
+    }
     return {
       channel_id: id, channel_name: name, model: model, upstream_model: upstream || model, status: status,
       runs: runs, runs_passed: passed, first_text_p50_ms: p50, first_text_p95_ms: p95, output_speed: speed,
-      failed_kinds: failed, kinds: kinds
+      failed_kinds: failed, kinds: kinds,
+      origin: shares.length > 1 ? 'mixed' : (shares[0] ? shares[0].origin : ''), origins: shares
     };
   }
   var ok = function () { return result('pass'); };
@@ -207,6 +217,7 @@
         run_id: runId, run_at: result.last_run_at, channel_id: found.row.channel_id, channel_name: found.row.channel_name,
         model: found.row.model, upstream_model: found.row.upstream_model, kind: found.kind,
         status: result.status, reason: result.reason, detail: result.detail,
+        origin: found.row.origins.length ? found.row.origins[0].origin : '',
         first_token_ms: result.first_token_ms, first_text_ms: result.first_text_ms, total_ms: result.total_ms, max_gap_ms: result.max_gap_ms,
         input_tokens: result.input_tokens, output_tokens: result.output_tokens,
         cache_read_tokens: result.cache_read_tokens, cache_write_tokens: result.cache_write_tokens,

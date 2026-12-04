@@ -102,6 +102,9 @@ func NewSender(client *http.Client, endpoint Endpoint, stepLimit time.Duration, 
 			return reply
 		}
 		reply = parseStream(raw, writes, started)
+		if origin := Origin(reply.MessageID); origin != "" {
+			trace.Origins = append(trace.Origins, origin)
+		}
 		reply.TotalMs = total
 		reply.StatusCode = http.StatusOK
 		switch {

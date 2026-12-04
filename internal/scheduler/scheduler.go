@@ -51,12 +51,16 @@ type Alerter interface {
 	Send(ctx context.Context, findings []Finding) error
 }
 
-// Finding is one failed probe worth an alert.
+// Finding is one result worth an alert: a failed probe, or a channel and model
+// answered by an origin they have not shown before. For the latter NewOrigin
+// is set and KnownOrigins lists what they showed until now.
 type Finding struct {
-	ChannelID   string
-	ChannelName string
-	Model       string
-	State       store.State
+	ChannelID    string
+	ChannelName  string
+	Model        string
+	State        store.State
+	NewOrigin    string
+	KnownOrigins []string
 }
 
 // Scheduler runs the probes of a configuration.
@@ -304,6 +308,7 @@ func (s *Scheduler) RunJob(ctx context.Context, cfg config.Config, job Job) (sta
 		Reason:        state.Reason,
 		Detail:        state.Detail,
 		Metrics:       state.Metrics,
+		Origin:        trace.Origin(),
 		Checks:        trace.Checks,
 		Requests:      trace.Requests,
 	}
@@ -375,12 +380,26 @@ func (s *Scheduler) runRound(ctx context.Context, filter Filter, force bool) Sum
 					// The run was cut short; its verdict is not a finding.
 					continue
 				}
+				// An origin the pair has not shown before is a finding: the
+				// upstream changed what it serves. The first origin of a pair
+				// has nothing to differ from. Reading the known origins and
+				// saving the run happen under one lock, so of two probes that
+				// see the same change in a round the second finds it stored
+				// and only the first reports it.
+				mu.Lock()
+				var known []string
+				if run.Origin != "" {
+					origins, err := s.store.KnownOrigins(ctx, run.ChannelID, run.Model)
+					if err != nil {
+						slog.Error("failed to read the known origins", "channel", run.ChannelID, "model", run.Model, "error", err)
+					}
+					known = origins
+				}
 				// The store outlives the round: a result is saved even when
 				// the round is cancelled right after the probe returned.
 				if err := s.store.SaveResult(context.WithoutCancel(ctx), state, run); err != nil {
 					slog.Error("failed to save a probe result", "channel", state.ChannelID, "model", state.Model, "kind", state.Kind, "error", err)
 				}
-				mu.Lock()
 				summary.Probed++
 				switch state.Status {
 				case probe.StatusPass:
@@ -392,6 +411,9 @@ func (s *Scheduler) runRound(ctx context.Context, filter Filter, force bool) Sum
 				}
 				if alert {
 					findings = append(findings, Finding{ChannelID: run.ChannelID, ChannelName: run.ChannelName, Model: run.Model, State: state})
+				}
+				if len(known) > 0 && !slices.Contains(known, run.Origin) {
+					findings = append(findings, Finding{ChannelID: run.ChannelID, ChannelName: run.ChannelName, Model: run.Model, State: state, NewOrigin: run.Origin, KnownOrigins: known})
 				}
 				mu.Unlock()
 			}

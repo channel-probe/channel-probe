@@ -188,7 +188,9 @@ h1, h2, h3, p { margin: 0; }
 .issue.is-inconclusive { background: var(--warn-bg); }
 .issue-channel { font-weight: 600; }
 .issue-id { color: var(--muted); font-family: var(--mono); font-size: 12px; }
-.issue-kinds { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.issue-kinds { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.issue-group { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.issue-reason { color: var(--muted); font-size: 12.5px; }
 .linkish {
   font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
   text-align: left; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
@@ -212,9 +214,11 @@ th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--bor
 tbody tr:last-child td { border-bottom: 0; }
 th { color: var(--muted); font-weight: 500; font-size: 12px; white-space: nowrap; background: var(--surface-2); }
 .rows td:first-child, .rows th:first-child { padding-left: 14px; }
-.rows table { min-width: 760px; }
+.rows table { min-width: 860px; }
 .ch-name { font-weight: 600; }
 .ch-id, .ch-upstream { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.origin { white-space: nowrap; }
+.origin.is-other { color: var(--warn); }
 .cell { font: inherit; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 999px; }
 .cell:hover .badge { filter: brightness(0.96); }
 

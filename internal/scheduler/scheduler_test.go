@@ -217,6 +217,87 @@ func TestAlertsAfterRepeatedFailuresCoolDownAndSkipThrottling(t *testing.T) {
 	}
 }
 
+func TestANewOriginIsReportedOnce(t *testing.T) {
+	messageID := "msg_bdrk_01ABCdefGHIjkl"
+	var mu sync.Mutex
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		id := messageID
+		mu.Unlock()
+		w.Header().Set("Content-Type", "text/event-stream")
+		for _, event := range []string{
+			`{"type":"message_start","message":{"id":"` + id + `","model":"claude-sonnet-4-6","usage":{"input_tokens":9,"output_tokens":1}}}`,
+			`{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}`,
+			`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"pong"}}`,
+			`{"type":"content_block_stop","index":0}`,
+			`{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":1}}`,
+			`{"type":"message_stop"}`,
+		} {
+			fmt.Fprintf(w, "data: %s\n\n", event)
+		}
+	}))
+	defer upstream.Close()
+	// Two kinds probe the pair in every round.
+	cfg := testConfig(t, upstream.URL, "")
+	st, err := store.Open(cfg.Database.Path, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if _, err := st.SeedChannels(context.Background(), cfg.Channels); err != nil {
+		t.Fatal(err)
+	}
+	alerts := &recorder{}
+	sched := New(cfg, st, http.DefaultClient, func(config.Alert) Alerter { return alerts })
+	clock := time.Unix(1_800_000_000, 0)
+	sched.now = func() time.Time { return clock }
+	ctx := context.Background()
+	round := func() Summary {
+		clock = clock.Add(time.Hour)
+		return sched.runRound(ctx, Filter{}, true)
+	}
+
+	// The first origin of a pair has nothing to differ from, and the same
+	// origin again is no news.
+	for range 2 {
+		if summary := round(); summary.Probed != 2 || summary.Passed != 2 || summary.Alerted != 0 {
+			t.Fatalf("an unchanged origin must not alert: %+v", summary)
+		}
+	}
+	mu.Lock()
+	messageID = "msg_01XFDUDYJgAACzvnptvVoYEL"
+	mu.Unlock()
+	if summary := round(); summary.Passed != 2 || summary.Alerted != 1 {
+		t.Fatalf("a new origin alerts once although two probes saw it: %+v", summary)
+	}
+	finding := alerts.findings[0][0]
+	if finding.ChannelID != "a" || finding.Model != "claude-sonnet-4-6" || finding.NewOrigin != probe.OriginAnthropic || fmt.Sprint(finding.KnownOrigins) != "[bedrock]" {
+		t.Errorf("finding: %+v", finding)
+	}
+	if summary := round(); summary.Alerted != 0 {
+		t.Fatalf("an origin that is known by now must not alert again: %+v", summary)
+	}
+	// Going back to an origin the pair showed before is not new either.
+	mu.Lock()
+	messageID = "msg_bdrk_01ABCdefGHIjkl"
+	mu.Unlock()
+	if summary := round(); summary.Alerted != 0 {
+		t.Fatalf("a known origin must not alert: %+v", summary)
+	}
+
+	origins, err := st.Origins(ctx, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counted := make(map[string]int)
+	for _, origin := range origins {
+		counted[origin.Origin] = origin.Runs
+	}
+	if fmt.Sprint(counted) != "map[anthropic:4 bedrock:6]" {
+		t.Errorf("stored origins: %v", counted)
+	}
+}
+
 func TestManualRoundIsRefusedWhileOneIsRunning(t *testing.T) {
 	release := make(chan struct{})
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

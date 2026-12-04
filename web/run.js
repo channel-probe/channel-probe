@@ -92,6 +92,7 @@
       pair(facts, t('run.upstream'), el('span', { class: 'mono', text: run.upstream_model }));
     }
     pair(facts, t('run.kind'), label('kinds', run.kind));
+    if (run.origin) pair(facts, t('run.origin'), el('span', { title: t('origin.title') }, label('origins', run.origin) + ' ', el('span', { class: 'mono muted', text: run.origin })));
     pair(facts, t('run.status'), CP.badge(run.status));
     if (run.reason) pair(facts, t('run.reason'), el('span', null, label('reasons', run.reason) + ' ', el('span', { class: 'mono muted', text: run.reason })));
     if (run.detail) pair(facts, t('run.detail'), run.detail);

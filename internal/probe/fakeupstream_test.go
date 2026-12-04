@@ -20,7 +20,9 @@ type fakeUpstream struct {
 	requests []map[string]any
 	headers  []http.Header
 
-	servedModel      string
+	servedModel string
+	// messageIDs are the ids of the answers, in order; the last one repeats.
+	messageIDs       []string
 	extraInputTokens int
 	acceptForged     bool
 	dropEarlyTurns   bool
@@ -184,8 +186,17 @@ func (u *fakeUpstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 	}
+	messageID := "msg_fake"
+	if len(u.messageIDs) > 0 {
+		u.mu.Lock()
+		messageID = u.messageIDs[0]
+		if len(u.messageIDs) > 1 {
+			u.messageIDs = u.messageIDs[1:]
+		}
+		u.mu.Unlock()
+	}
 	event("message_start", map[string]any{"type": "message_start", "message": map[string]any{
-		"id": "msg_fake", "model": model, "role": "assistant",
+		"id": messageID, "model": model, "role": "assistant",
 		"usage": map[string]int{"input_tokens": inputTokens, "output_tokens": 1, "cache_creation_input_tokens": cacheWrite, "cache_read_input_tokens": cacheRead},
 	}})
 	index := 0
