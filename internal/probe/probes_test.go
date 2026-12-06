@@ -115,6 +115,35 @@ func TestAuthenticityRecordsWhatItCouldNotCheck(t *testing.T) {
 	}
 }
 
+// Healthy upstreams count the fixed prompt a few tokens apart, so a count
+// within the tolerance of the baseline passes and one past it fails.
+func TestAuthenticityInputTokensTolerance(t *testing.T) {
+	upstream, server := newFakeUpstream(t)
+	healthy, _ := runKind(t, server.URL, "authenticity", 0, false)
+	if healthy.Status != StatusPass || healthy.Metrics.InputTokens == 0 {
+		t.Fatalf("status %s, %d input tokens: %s", healthy.Status, healthy.Metrics.InputTokens, healthy.Detail)
+	}
+	baseline := healthy.Metrics.InputTokens
+
+	upstream.extraInputTokens = InjectionTokens
+	within, trace := runKind(t, server.URL, "authenticity", baseline, false)
+	if within.Status != StatusPass {
+		t.Errorf("%d tokens over the baseline: got %s/%s (%s), want pass", InjectionTokens, within.Status, within.Reason, within.Detail)
+	}
+	if got := checkStatus(trace, CheckInputTokens); got != StatusPass {
+		t.Errorf("check %s is %q, want pass", CheckInputTokens, got)
+	}
+
+	upstream.extraInputTokens = InjectionTokens + 1
+	past, trace := runKind(t, server.URL, "authenticity", baseline, false)
+	if past.Status != StatusFail || past.Reason != ReasonInputInflated {
+		t.Errorf("%d tokens over the baseline: got %s/%s (%s), want fail/%s", InjectionTokens+1, past.Status, past.Reason, past.Detail, ReasonInputInflated)
+	}
+	if got := checkStatus(trace, CheckInputTokens); got != StatusFail {
+		t.Errorf("check %s is %q, want fail", CheckInputTokens, got)
+	}
+}
+
 func TestProbesFindUpstreamFaults(t *testing.T) {
 	// The input token baseline of the fixed prompt on a healthy upstream.
 	_, healthy := newFakeUpstream(t)

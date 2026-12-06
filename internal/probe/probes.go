@@ -22,8 +22,10 @@ const (
 	authenticityAnswer   = "157"
 	authenticityFollowUp = "Extend to a_31..a_45 and report how many new distinct primes appear. Just the number."
 	// InjectionTokens is how far an input token count may exceed its baseline
-	// before it counts as added content.
-	InjectionTokens = 8
+	// before it counts as added content. Healthy upstreams count the same
+	// prompt on the same model up to about ten tokens apart, while added
+	// instructions run to dozens of tokens or more.
+	InjectionTokens = 20
 
 	recallTurns = 5
 	// The cache context must exceed the largest minimum cacheable prompt of
