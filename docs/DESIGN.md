@@ -9,7 +9,7 @@
 ```
 cmd/channel-probe     入口
 internal/config       读 YAML 配置
-internal/probe        五类探针 + Anthropic /v1/messages 流式客户端
+internal/probe        六类探针 + Anthropic /v1/messages 流式客户端
 internal/store        SQLite：最新状态、历次运行、每次请求
 internal/scheduler    到期判断、并发执行、告警判定
 internal/alert        钉钉机器人
@@ -20,7 +20,7 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
 
 - **渠道（channel）**：一个上游端点 = base_url + api_key。配置里的 `id` 是它的固定标识。
 - **模型（model）**：配置里的 `name` 是汇总用的统一名字；`upstream` 是实际发给这个渠道的模型名（不填则同 `name`）。同一个模型挂在多个渠道上时，看板按 `name` 汇总。
-- **探针类型（kind）**：`liveness` 连通、`stream` 流式首字和停顿、`authenticity` 模型真伪、`recall` 多轮记忆、`cache` 提示词缓存。
+- **探针类型（kind）**：`liveness` 连通、`stream` 流式首字和停顿、`authenticity` 模型真伪、`recall` 多轮记忆、`cache` 提示词缓存、`effort` 思考强度。
 - **状态（status）**：`pass` / `fail` / `inconclusive`（无结论，例如模型拒答）。
 
 ## HTTP 接口
@@ -80,7 +80,7 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
 {
   "generated_at": 1796228100,
   "window_hours": 24,
-  "kinds": ["liveness", "stream", "authenticity", "recall", "cache"],
+  "kinds": ["liveness", "stream", "authenticity", "recall", "cache", "effort"],
   "off_kinds": ["recall"],
   "models": [
     {
@@ -143,7 +143,7 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
 - `channels` = 该模型的渠道行数；`passed` / `failed` / `inconclusive` / `pending` 是按行状态数出来的，四者之和等于 `channels`。
 - `runs` / `runs_passed` 只统计窗口内 `liveness` 和 `stream` 两类（可用率 = runs_passed / runs，`runs` 为 0 时页面显示「—」）。无结论的运行不计入。
 - 首字 P50/P95 和输出速度（token/秒）来自窗口内通过的 `stream` 运行；没有样本时为 0。
-- `kinds` 里没有某个 key 表示这一格还没有记录：该类型在 `off_kinds` 里就显示「未开启」，否则显示「不适用」（例如 `liveness` 每个渠道只在最便宜的一个模型上跑，`cache` 只在 `cache: true` 的渠道上跑）。
+- `kinds` 里没有某个 key 表示这一格还没有记录：该类型在 `off_kinds` 里就显示「未开启」，否则显示「不适用」（例如 `liveness` 每个渠道只在最便宜的一个模型上跑，`cache` 只在 `cache: true` 的渠道上跑，`effort` 只在 Claude Opus 5.5 上跑）。
 
 **按供应商分组：`suppliers`**
 

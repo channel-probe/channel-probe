@@ -164,7 +164,8 @@ func Targets(cfg config.Config) []Target {
 
 // KindsFor lists the probe kinds that apply to a target. The liveness probe
 // runs on one model per channel, the cheapest one; the cache probe needs the
-// channel to forward cache_control.
+// channel to forward cache_control; the effort probe needs a model it has a
+// limit for.
 func KindsFor(target Target) []string {
 	names := make([]string, 0, len(target.Channel.Models))
 	for _, model := range target.Channel.Models {
@@ -180,6 +181,10 @@ func KindsFor(target Target) []string {
 			}
 		case config.KindCache:
 			if !target.Channel.CacheEnabled() {
+				continue
+			}
+		case config.KindEffort:
+			if !probe.SupportsEffort(target.Model.UpstreamName()) {
 				continue
 			}
 		}
@@ -218,8 +223,9 @@ func Due(cfg config.Config, states []store.State, filter Filter, force bool, now
 				state = store.State{ChannelID: target.Channel.ID, Model: target.Model.Name, Kind: kind}
 			}
 			// A run without a verdict, or one the upstream answered with 429,
-			// is tried again sooner than a daily interval.
-			if state.Status == probe.StatusInconclusive || state.Reason == probe.ReasonRateLimited {
+			// is tried again sooner than a daily interval. An upstream that does
+			// not report thinking tokens will not on the next try either.
+			if (state.Status == probe.StatusInconclusive && state.Reason != probe.ReasonThinkingUnreported) || state.Reason == probe.ReasonRateLimited {
 				interval = min(interval, time.Duration(cfg.Probe.RetryIntervalSeconds)*time.Second)
 			}
 			// Half a tick of slack keeps a probe on its interval although
@@ -242,13 +248,17 @@ func (s *Scheduler) RunJob(ctx context.Context, cfg config.Config, job Job) (sta
 	state = job.State
 	trace := &probe.Trace{}
 	channel := job.Target.Channel
+	stepLimit := time.Duration(cfg.Probe.RequestTimeoutSeconds) * time.Second
+	if job.Kind == config.KindEffort {
+		stepLimit = max(stepLimit, probe.EffortStepLimit)
+	}
 	send := probe.NewSender(s.client, probe.Endpoint{
 		BaseURL:          channel.BaseURL,
 		APIKey:           channel.APIKey,
 		Auth:             channel.Auth,
 		AnthropicVersion: channel.AnthropicVersion,
 		Headers:          channel.Headers,
-	}, time.Duration(cfg.Probe.RequestTimeoutSeconds)*time.Second, trace)
+	}, stepLimit, trace)
 	target := probe.Target{Model: job.Target.Model.UpstreamName()}
 	family := probe.Family(target.Model)
 
@@ -276,6 +286,8 @@ func (s *Scheduler) RunJob(ctx context.Context, cfg config.Config, job Job) (sta
 		outcome = probe.Recall(ctx, send, trace, target, strings.ToUpper(probe.NewID("")[:8]))
 	case config.KindCache:
 		outcome = probe.Cache(ctx, send, trace, target, probe.NewID("")[:12])
+	case config.KindEffort:
+		outcome = probe.Effort(ctx, send, trace, target)
 	}
 
 	state.Family = family

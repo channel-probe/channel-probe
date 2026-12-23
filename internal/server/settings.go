@@ -19,6 +19,7 @@ type probeSettings struct {
 	AuthenticityIntervalSeconds int `json:"authenticity_interval_seconds"`
 	RecallIntervalSeconds       int `json:"recall_interval_seconds"`
 	CacheIntervalSeconds        int `json:"cache_interval_seconds"`
+	EffortIntervalSeconds       int `json:"effort_interval_seconds"`
 	RetryIntervalSeconds        int `json:"retry_interval_seconds"`
 	Concurrency                 int `json:"concurrency"`
 	SlowFirstTokenMs            int `json:"slow_first_token_ms"`
@@ -78,7 +79,7 @@ func viewOfSettings(s config.Settings) settingsView {
 		Probe: probeSettings{
 			LivenessIntervalSeconds: p.LivenessIntervalSeconds, StreamIntervalSeconds: p.StreamIntervalSeconds,
 			AuthenticityIntervalSeconds: p.AuthenticityIntervalSeconds, RecallIntervalSeconds: p.RecallIntervalSeconds,
-			CacheIntervalSeconds: p.CacheIntervalSeconds, RetryIntervalSeconds: p.RetryIntervalSeconds,
+			CacheIntervalSeconds: p.CacheIntervalSeconds, EffortIntervalSeconds: p.EffortIntervalSeconds, RetryIntervalSeconds: p.RetryIntervalSeconds,
 			Concurrency: p.Concurrency, SlowFirstTokenMs: p.SlowFirstTokenMs, StallGapMs: p.StallGapMs,
 			RequestTimeoutSeconds: p.RequestTimeoutSeconds,
 		},
@@ -98,7 +99,7 @@ func settingsOf(input settingsView, current config.Settings) config.Settings {
 		Probe: config.Probe{
 			LivenessIntervalSeconds: p.LivenessIntervalSeconds, StreamIntervalSeconds: p.StreamIntervalSeconds,
 			AuthenticityIntervalSeconds: p.AuthenticityIntervalSeconds, RecallIntervalSeconds: p.RecallIntervalSeconds,
-			CacheIntervalSeconds: p.CacheIntervalSeconds, RetryIntervalSeconds: p.RetryIntervalSeconds,
+			CacheIntervalSeconds: p.CacheIntervalSeconds, EffortIntervalSeconds: p.EffortIntervalSeconds, RetryIntervalSeconds: p.RetryIntervalSeconds,
 			Concurrency: p.Concurrency, SlowFirstTokenMs: p.SlowFirstTokenMs, StallGapMs: p.StallGapMs,
 			RequestTimeoutSeconds: p.RequestTimeoutSeconds,
 		},

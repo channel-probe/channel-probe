@@ -115,6 +115,7 @@ func parseStream(body []byte, writes []write, started time.Time) Reply {
 			}
 			if event.Usage != nil {
 				reply.Usage.OutputTokens = event.Usage.OutputTokens
+				reply.Usage.OutputTokensDetails = event.Usage.OutputTokensDetails
 				reply.Usage.InputTokens = max(reply.Usage.InputTokens, event.Usage.InputTokens)
 				reply.Usage.CacheReadInputTokens = max(reply.Usage.CacheReadInputTokens, event.Usage.CacheReadInputTokens)
 				reply.Usage.CacheCreationInputTokens = max(reply.Usage.CacheCreationInputTokens, event.Usage.CacheCreationInputTokens)

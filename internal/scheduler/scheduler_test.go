@@ -24,6 +24,7 @@ probe:
   authenticity_interval_seconds: 0
   recall_interval_seconds: 0
   cache_interval_seconds: 0
+  effort_interval_seconds: 0
 %s
 channels:
   - id: a

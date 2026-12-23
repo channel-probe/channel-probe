@@ -31,6 +31,7 @@ var kindNames = map[string]map[string]string{
 		config.KindAuthenticity: "模型真伪",
 		config.KindRecall:       "多轮记忆",
 		config.KindCache:        "提示词缓存",
+		config.KindEffort:       "思考强度",
 	},
 	"en": {
 		config.KindLiveness:     "liveness",
@@ -38,6 +39,7 @@ var kindNames = map[string]map[string]string{
 		config.KindAuthenticity: "authenticity",
 		config.KindRecall:       "recall",
 		config.KindCache:        "prompt cache",
+		config.KindEffort:       "thinking effort",
 	},
 }
 
@@ -58,6 +60,7 @@ var reasonNames = map[string]map[string]string{
 		probe.ReasonContextTruncated: "多轮对话的上下文被截断",
 		probe.ReasonCacheNotWritten:  "提示词缓存没有写入",
 		probe.ReasonCacheNotRead:     "提示词缓存没有命中",
+		probe.ReasonEffortIgnored:    "low 思考强度没有生效，思考过长",
 	},
 	"en": {
 		probe.ReasonRequestFailed:    "the request failed",
@@ -75,6 +78,7 @@ var reasonNames = map[string]map[string]string{
 		probe.ReasonContextTruncated: "the conversation context was truncated",
 		probe.ReasonCacheNotWritten:  "the prompt cache was not written",
 		probe.ReasonCacheNotRead:     "the prompt cache was not read",
+		probe.ReasonEffortIgnored:    "effort low was not applied; the model thought too long",
 	},
 }
 

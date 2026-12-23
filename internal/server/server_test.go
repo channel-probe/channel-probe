@@ -121,6 +121,7 @@ probe:
   authenticity_interval_seconds: 0
   recall_interval_seconds: 0
   cache_interval_seconds: 0
+  effort_interval_seconds: 0
   concurrency: 2
 alert:
   threshold: 2
@@ -210,7 +211,7 @@ func TestConfigurationIsReadAsWritten(t *testing.T) {
 	if got := f.cfg.Channels[0].Models[1].UpstreamName(); got != "us.anthropic.claude-haiku-4-5-v1:0" {
 		t.Errorf("upstream model %q", got)
 	}
-	if off := f.cfg.Probe.OffKinds(); len(off) != 3 {
+	if off := f.cfg.Probe.OffKinds(); len(off) != 4 {
 		t.Errorf("off kinds %v", off)
 	}
 
@@ -281,7 +282,7 @@ func TestBoardSumsUpEveryChannelOfAModel(t *testing.T) {
 
 	var got board.Board
 	f.call(t, http.MethodGet, "/api/board?hours=24", "board-token", "", &got)
-	if len(got.OffKinds) != 3 || len(got.Kinds) != 5 {
+	if len(got.OffKinds) != 4 || len(got.Kinds) != 6 {
 		t.Errorf("kinds %v off %v", got.Kinds, got.OffKinds)
 	}
 	// The model with a failing channel comes first.

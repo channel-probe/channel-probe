@@ -16,7 +16,7 @@ import (
 
 const sampleSettings = `{
   "probe": {"liveness_interval_seconds": 300, "stream_interval_seconds": 3600, "authenticity_interval_seconds": 0,
-            "recall_interval_seconds": 86400, "cache_interval_seconds": 86400, "retry_interval_seconds": 900,
+            "recall_interval_seconds": 86400, "cache_interval_seconds": 86400, "effort_interval_seconds": 86400, "retry_interval_seconds": 900,
             "concurrency": 2, "slow_first_token_ms": 8000, "stall_gap_ms": 2000, "request_timeout_seconds": 120},
   "alert": {"alert_threshold": 3, "alert_cooldown_minutes": 30, "language": "en"%s},
   "retention_days": 7

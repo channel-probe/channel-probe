@@ -146,7 +146,7 @@
   var defaultSettings = {
     probe: {
       liveness_interval_seconds: 180, stream_interval_seconds: 1800, authenticity_interval_seconds: 86400,
-      recall_interval_seconds: 86400, cache_interval_seconds: 86400, retry_interval_seconds: 1800,
+      recall_interval_seconds: 86400, cache_interval_seconds: 86400, effort_interval_seconds: 86400, retry_interval_seconds: 1800,
       concurrency: 4, slow_first_token_ms: 10000, stall_gap_ms: 3000, request_timeout_seconds: 180
     },
     alert: { alert_threshold: 2, alert_cooldown_minutes: 60, language: 'zh', dingtalk_webhook_set: false, dingtalk_webhook_hint: '', dingtalk_secret_set: false },
@@ -161,7 +161,7 @@
       retention_days: 14,
       limits: {
         liveness_interval_seconds: interval(60), stream_interval_seconds: interval(120), authenticity_interval_seconds: interval(600),
-        recall_interval_seconds: interval(600), cache_interval_seconds: interval(600),
+        recall_interval_seconds: interval(600), cache_interval_seconds: interval(600), effort_interval_seconds: interval(600),
         retry_interval_seconds: { min: 60, max: 86400, zero_off: false }, concurrency: { min: 1, max: 32, zero_off: false },
         slow_first_token_ms: { min: 1000, max: 600000, zero_off: false }, stall_gap_ms: { min: 500, max: 600000, zero_off: false },
         request_timeout_seconds: { min: 30, max: 600, zero_off: false }, alert_threshold: { min: 1, max: 1000, zero_off: false },

@@ -27,10 +27,12 @@ const (
 	KindRecall = "recall"
 	// KindCache writes a prompt cache entry and reads it back.
 	KindCache = "cache"
+	// KindEffort checks that a request at effort low thinks little.
+	KindEffort = "effort"
 )
 
 // Kinds lists every probe kind in board order.
-var Kinds = []string{KindLiveness, KindStream, KindAuthenticity, KindRecall, KindCache}
+var Kinds = []string{KindLiveness, KindStream, KindAuthenticity, KindRecall, KindCache, KindEffort}
 
 // Config is the whole configuration file.
 type Config struct {
@@ -67,6 +69,7 @@ type Probe struct {
 	AuthenticityIntervalSeconds int `yaml:"authenticity_interval_seconds"`
 	RecallIntervalSeconds       int `yaml:"recall_interval_seconds"`
 	CacheIntervalSeconds        int `yaml:"cache_interval_seconds"`
+	EffortIntervalSeconds       int `yaml:"effort_interval_seconds"`
 	// RetryIntervalSeconds is how soon a probe runs again when it had no
 	// verdict or the upstream was out of capacity (429), instead of waiting
 	// for the interval of its kind. It never lengthens that interval.
@@ -161,6 +164,8 @@ func (p Probe) Interval(kind string) time.Duration {
 		seconds = p.RecallIntervalSeconds
 	case KindCache:
 		seconds = p.CacheIntervalSeconds
+	case KindEffort:
+		seconds = p.EffortIntervalSeconds
 	}
 	return time.Duration(seconds) * time.Second
 }
@@ -199,6 +204,7 @@ func Default() Config {
 			AuthenticityIntervalSeconds: 86400,
 			RecallIntervalSeconds:       86400,
 			CacheIntervalSeconds:        86400,
+			EffortIntervalSeconds:       86400,
 			RetryIntervalSeconds:        1800,
 			Concurrency:                 4,
 			SlowFirstTokenMs:            10000,

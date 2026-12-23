@@ -36,6 +36,9 @@ type fakeUpstream struct {
 	firstTextDelay   time.Duration
 	midGap           time.Duration
 	cacheSeen        map[string]bool
+	// thinkingTokens are what the replies report, in order; a request past
+	// the end, or a negative number, reports none.
+	thinkingTokens []int
 }
 
 const fakeSignature = "c2lnbmF0dXJlLW9mLXRoZS1mYWtlLXVwc3RyZWFtWFlaVw=="
@@ -216,6 +219,10 @@ func (u *fakeUpstream) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if u.stopReason != "" {
 		stopReason = u.stopReason
 	}
-	event("message_delta", map[string]any{"type": "message_delta", "delta": map[string]string{"stop_reason": stopReason}, "usage": map[string]int{"output_tokens": max(len(answer)/4, 1)}})
+	usage := map[string]any{"output_tokens": max(len(answer)/4, 1)}
+	if n := u.count() - 1; n < len(u.thinkingTokens) && u.thinkingTokens[n] >= 0 {
+		usage["output_tokens_details"] = map[string]int{"thinking_tokens": u.thinkingTokens[n]}
+	}
+	event("message_delta", map[string]any{"type": "message_delta", "delta": map[string]string{"stop_reason": stopReason}, "usage": usage})
 	event("message_stop", map[string]string{"type": "message_stop"})
 }

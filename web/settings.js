@@ -18,6 +18,7 @@
     { name: 'authenticity_interval_seconds', group: 'probe', label: 'st.authenticity', interval: true },
     { name: 'recall_interval_seconds', group: 'probe', label: 'st.recall', interval: true },
     { name: 'cache_interval_seconds', group: 'probe', label: 'st.cache', interval: true },
+    { name: 'effort_interval_seconds', group: 'probe', label: 'st.effort', interval: true },
     { name: 'retry_interval_seconds', group: 'probe', label: 'st.retry', interval: true }
   ];
   var LIMITS = [
@@ -60,8 +61,9 @@
   // The requests a day the intervals on screen add up to: per channel and
   // model for every kind but liveness, which runs once per channel. A run
   // sends 1 request for stream and authenticity, 5 for recall and 2 for
-  // cache; a channel with the signature check on sends 2 more per
-  // authenticity run, which this leaves out.
+  // cache; the effort probe is left out, as it runs on one model only.
+  // A channel with the signature check on sends 2 more per authenticity run,
+  // which this leaves out too.
   function estimate() {
     var perDay = function (name) {
       var value = Number(inputs[name].value);
