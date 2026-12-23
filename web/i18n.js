@@ -139,14 +139,16 @@
       stream: '流式',
       authenticity: '真伪',
       recall: '记忆',
-      cache: '缓存'
+      cache: '缓存',
+      effort: '思考强度'
     },
     kindDesc: {
       liveness: '发一句最短的请求，确认渠道能正常返回。',
       stream: '让模型流式地从 1 数到 60，测量正文首字耗时和输出中途的停顿。',
       authenticity: '开思考发一道固定的推理题，检查上游自报的模型、这段提示词的输入 token 数和答案；直连厂商的渠道还会回放思考签名。',
       recall: '进行一段 5 轮对话：第 1 轮给一个取件码，最后一轮让模型报出来。',
-      cache: '把同一段可缓存的长提示词连发两次：第一次应写入提示词缓存，第二次应读到缓存。'
+      cache: '把同一段可缓存的长提示词连发两次：第一次应写入提示词缓存，第二次应读到缓存。',
+      effort: '用 low 思考强度发 3 次短网格题、2 到 3 次长输出请求，看上游上报的思考 token 有没有超过上限。只适用于 Claude Opus 5.5。'
     },
     reasons: {
       request_failed: '请求失败',
@@ -166,7 +168,9 @@
       context_lost: '上下文丢失',
       context_truncated: '上下文被截断',
       cache_not_written: '缓存未写入',
-      cache_not_read: '缓存未读到'
+      cache_not_read: '缓存未读到',
+      effort_not_applied: 'low 未生效',
+      thinking_not_reported: '未上报思考 token'
     },
     checks: {
       reply: '正常回复',
@@ -180,7 +184,9 @@
       recall_code: '报出取件码',
       context_grows: '上下文逐轮增长',
       cache_write: '写入缓存',
-      cache_read: '读到缓存'
+      cache_read: '读到缓存',
+      effort_grid: '短网格题的思考 token',
+      effort_long: '长输出请求的思考 token'
     }
   };
 
@@ -322,14 +328,16 @@
       stream: 'Stream',
       authenticity: 'Authenticity',
       recall: 'Recall',
-      cache: 'Cache'
+      cache: 'Cache',
+      effort: 'Effort'
     },
     kindDesc: {
       liveness: 'Sends the shortest possible request to confirm the channel answers normally.',
       stream: 'Asks the model to count from 1 to 60 as a stream, and measures the time to the first visible text and the pauses in the middle of the output.',
       authenticity: 'Sends a fixed reasoning question with thinking on, then checks the model the upstream reports, the input token count of this prompt and the answer. On channels that go straight to the vendor it also replays the thinking signature.',
       recall: 'Runs a 5-turn conversation: turn 1 gives a pickup code, and the last turn asks the model to say it back.',
-      cache: 'Sends the same long cacheable prompt twice: the first request should write the prompt cache, and the second should read from it.'
+      cache: 'Sends the same long cacheable prompt twice: the first request should write the prompt cache, and the second should read from it.',
+      effort: 'Sends a short grid question three times and a long writing task two or three times at effort low, and checks that the thinking tokens the upstream reports stay under the limit. Claude Opus 5.5 only.'
     },
     reasons: {
       request_failed: 'Request failed',
@@ -349,7 +357,9 @@
       context_lost: 'Context lost',
       context_truncated: 'Context truncated',
       cache_not_written: 'Cache not written',
-      cache_not_read: 'Cache not read'
+      cache_not_read: 'Cache not read',
+      effort_not_applied: 'Effort low not applied',
+      thinking_not_reported: 'Thinking tokens not reported'
     },
     checks: {
       reply: 'Normal reply',
@@ -363,7 +373,9 @@
       recall_code: 'Pickup code recalled',
       context_grows: 'Context grows each turn',
       cache_write: 'Cache written',
-      cache_read: 'Cache read'
+      cache_read: 'Cache read',
+      effort_grid: 'Thinking tokens, grid question',
+      effort_long: 'Thinking tokens, long task'
     }
   };
 

@@ -29,8 +29,8 @@ type Endpoint struct {
 type Send func(ctx context.Context, target Target, request ClaudeRequest) Reply
 
 // maxResponseBytes bounds how much of a response a probe keeps. The longest
-// probe reply is a few thousand tokens, far below it.
-const maxResponseBytes = 4 << 20
+// probe reply is about 20,000 tokens, below it even at one event per token.
+const maxResponseBytes = 16 << 20
 
 // NewID returns a random id with the given prefix, such as "r_3f9c...".
 func NewID(prefix string) string {

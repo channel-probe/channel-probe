@@ -87,7 +87,7 @@ func TestBuildSumsUpChannelsByModel(t *testing.T) {
 	}
 	got := Build(cfg, states, counts, samples, 24, 1_800_000_000)
 
-	if got.WindowHours != 24 || got.GeneratedAt != 1_800_000_000 || fmt.Sprint(got.OffKinds) != "[recall]" || len(got.Kinds) != 5 {
+	if got.WindowHours != 24 || got.GeneratedAt != 1_800_000_000 || fmt.Sprint(got.OffKinds) != "[recall]" || len(got.Kinds) != 6 {
 		t.Fatalf("header: %+v", got)
 	}
 	// Models: the failing one first, then by status and name; pending last.

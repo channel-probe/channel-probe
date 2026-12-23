@@ -145,6 +145,18 @@ type Usage struct {
 	OutputTokens             int `json:"output_tokens"`
 	CacheReadInputTokens     int `json:"cache_read_input_tokens"`
 	CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
+	OutputTokensDetails      struct {
+		ThinkingTokens *int `json:"thinking_tokens"`
+	} `json:"output_tokens_details"`
+}
+
+// ThinkingTokens is the thinking the upstream reports for the reply, or -1
+// when it does not report it.
+func (u Usage) ThinkingTokens() int {
+	if u.OutputTokensDetails.ThinkingTokens == nil {
+		return -1
+	}
+	return *u.OutputTokensDetails.ThinkingTokens
 }
 
 // Reply is what one probe request returned.
