@@ -21,7 +21,8 @@ const (
 
 	// effortLowLimit is the thinking a request at effort low may use. It is set for
 	// claude-opus-5-5: a working upstream stays below it on both questions,
-	// one that drops the setting goes past it on the grid question.
+	// one that drops the setting goes past it on the grid question. The same
+	// holds for the other models SupportsEffort lists.
 	effortLowLimit = 3000
 
 	effortGridRuns = 3
@@ -51,7 +52,11 @@ var effortLongPrompt string
 // model. Other models think a different amount, so the limit says nothing
 // about them.
 func SupportsEffort(modelName string) bool {
-	return Family(modelName) == "claude-opus-5-5"
+	switch Family(modelName) {
+	case "claude-opus-4-8", "claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5":
+		return true
+	}
+	return false
 }
 
 // Effort checks that the channel applies output_config.effort. No reply states

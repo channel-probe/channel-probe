@@ -39,7 +39,7 @@ database:
 #   authenticity_interval_seconds: 86400 # 模型真伪：自报模型、输入 token 数、推理题
 #   recall_interval_seconds: 86400       # 多轮记忆：5 轮对话
 #   cache_interval_seconds: 86400        # 提示词缓存：写一次、读一次
-#   effort_interval_seconds: 86400       # 思考强度：只在 Claude Opus 5.5 上跑，输出 token 较多
+#   effort_interval_seconds: 86400       # 思考强度：只在 Claude Opus 4.8、Opus 5.5、Opus 5.6、Sonnet 5.6 和 Haiku 5.5 上跑，输出 token 较多
 #   retry_interval_seconds: 1800         # 上一次无结论或被限流时，多久后重试
 #   concurrency: 4                       # 同时跑几个探测
 #   slow_first_token_ms: 10000           # 流式探针：首字超过这个时间算未通过

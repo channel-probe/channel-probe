@@ -89,7 +89,8 @@ func TestEffortRepliesWithoutAVerdict(t *testing.T) {
 func TestSupportsEffort(t *testing.T) {
 	for name, want := range map[string]bool{
 		"claude-opus-5-5": true, "us.anthropic.claude-opus-5-5-v1:0": true,
-		"claude-opus-5-6": false, "claude-sonnet-5-5": false, "gpt-5.5": false,
+		"claude-opus-5-6": true, "us.anthropic.claude-sonnet-5-6": true, "claude-opus-4-8": true, "claude-haiku-5-5": true,
+		"claude-sonnet-5": false, "claude-sonnet-5-5": false, "gpt-5.5": false,
 	} {
 		if SupportsEffort(name) != want {
 			t.Errorf("SupportsEffort(%q) is %v", name, !want)

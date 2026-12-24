@@ -143,7 +143,7 @@ internal/server       HTTP 接口 + 内置看板页面（web/ 目录 embed）
 - `channels` = 该模型的渠道行数；`passed` / `failed` / `inconclusive` / `pending` 是按行状态数出来的，四者之和等于 `channels`。
 - `runs` / `runs_passed` 只统计窗口内 `liveness` 和 `stream` 两类（可用率 = runs_passed / runs，`runs` 为 0 时页面显示「—」）。无结论的运行不计入。
 - 首字 P50/P95 和输出速度（token/秒）来自窗口内通过的 `stream` 运行；没有样本时为 0。
-- `kinds` 里没有某个 key 表示这一格还没有记录：该类型在 `off_kinds` 里就显示「未开启」，否则显示「不适用」（例如 `liveness` 每个渠道只在最便宜的一个模型上跑，`cache` 只在 `cache: true` 的渠道上跑，`effort` 只在 Claude Opus 5.5 上跑）。
+- `kinds` 里没有某个 key 表示这一格还没有记录：该类型在 `off_kinds` 里就显示「未开启」，否则显示「不适用」（例如 `liveness` 每个渠道只在最便宜的一个模型上跑，`cache` 只在 `cache: true` 的渠道上跑，`effort` 只在 Claude Opus 4.8、Opus 5.5、Opus 5.6、Sonnet 5.6 和 Haiku 5.5 上跑）。
 
 **按供应商分组：`suppliers`**
 
