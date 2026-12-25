@@ -61,7 +61,7 @@
   // The requests a day the intervals on screen add up to: per channel and
   // model for every kind but liveness, which runs once per channel. A run
   // sends 1 request for stream and authenticity, 5 for recall and 2 for
-  // cache; the effort probe is left out, as it runs on one model only.
+  // cache; the effort probe is left out, as it runs on a few models only.
   // A channel with the signature check on sends 2 more per authenticity run,
   // which this leaves out too.
   function estimate() {

@@ -148,7 +148,7 @@
       authenticity: '开思考发一道固定的推理题，检查上游自报的模型、这段提示词的输入 token 数和答案；直连厂商的渠道还会回放思考签名。',
       recall: '进行一段 5 轮对话：第 1 轮给一个取件码，最后一轮让模型报出来。',
       cache: '把同一段可缓存的长提示词连发两次：第一次应写入提示词缓存，第二次应读到缓存。',
-      effort: '用 low 思考强度发 3 次短网格题、2 到 3 次长输出请求，看上游上报的思考 token 有没有超过上限。只适用于 Claude Opus 5.5。'
+      effort: '用 low 思考强度发 3 次短网格题、2 到 3 次长输出请求，看上游上报的思考 token 有没有超过上限。只适用于 Claude Opus 4.8、Opus 5.5、Opus 5.6、Sonnet 5.6 和 Haiku 5.5。'
     },
     reasons: {
       request_failed: '请求失败',
@@ -337,7 +337,7 @@
       authenticity: 'Sends a fixed reasoning question with thinking on, then checks the model the upstream reports, the input token count of this prompt and the answer. On channels that go straight to the vendor it also replays the thinking signature.',
       recall: 'Runs a 5-turn conversation: turn 1 gives a pickup code, and the last turn asks the model to say it back.',
       cache: 'Sends the same long cacheable prompt twice: the first request should write the prompt cache, and the second should read from it.',
-      effort: 'Sends a short grid question three times and a long writing task two or three times at effort low, and checks that the thinking tokens the upstream reports stay under the limit. Claude Opus 5.5 only.'
+      effort: 'Sends a short grid question three times and a long writing task two or three times at effort low, and checks that the thinking tokens the upstream reports stay under the limit. Claude Opus 4.8, Opus 5.5, Opus 5.6, Sonnet 5.6 and Haiku 5.5 only.'
     },
     reasons: {
       request_failed: 'Request failed',
